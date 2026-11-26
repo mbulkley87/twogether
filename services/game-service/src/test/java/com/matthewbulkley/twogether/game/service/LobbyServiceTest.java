@@ -84,6 +84,49 @@ class LobbyServiceTest {
     }
 
     @Test
+    void validateReadyForRematchRequiresTheLobbyToHaveAlreadyStarted() {
+        LobbyService.JoinResult host = lobbyService.create("Alex", false);
+        String code = host.lobby().getCode();
+        lobbyService.join(code, "Sam");
+
+        assertThatThrownBy(() -> lobbyService.validateReadyForRematch(code, host.playerId()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("hasn't played");
+
+        lobbyService.markStarted(code, UUID.randomUUID());
+        lobbyService.validateReadyForRematch(code, host.playerId()); // does not throw
+    }
+
+    @Test
+    void validateReadyForRematchRejectsANonHostRequester() {
+        LobbyService.JoinResult host = lobbyService.create("Alex", false);
+        String code = host.lobby().getCode();
+        LobbyService.JoinResult other = lobbyService.join(code, "Sam");
+        lobbyService.markStarted(code, UUID.randomUUID());
+
+        assertThatThrownBy(() -> lobbyService.validateReadyForRematch(code, other.playerId()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("host");
+    }
+
+    @Test
+    void markRematchReplacesTheGameIdWithoutClearingTheRoomOrMembers() {
+        LobbyService.JoinResult host = lobbyService.create("Alex", false);
+        String code = host.lobby().getCode();
+        lobbyService.join(code, "Sam");
+        UUID firstGameId = UUID.randomUUID();
+        lobbyService.markStarted(code, firstGameId);
+
+        UUID secondGameId = UUID.randomUUID();
+        Lobby updated = lobbyService.markRematch(code, secondGameId);
+
+        assertThat(updated.getGameId()).isEqualTo(secondGameId);
+        assertThat(updated.getGameId()).isNotEqualTo(firstGameId);
+        assertThat(updated.isStarted()).isTrue();
+        assertThat(updated.getMembers()).hasSize(2); // same two players, same room
+    }
+
+    @Test
     void leaveReassignsHostWhenTheHostLeaves() {
         LobbyService.JoinResult host = lobbyService.create("Alex", false);
         String code = host.lobby().getCode();

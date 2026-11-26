@@ -41,3 +41,9 @@ export function startGame(code, playerId) {
     method: 'POST',
   })
 }
+
+export function rematch(code, playerId) {
+  return request(`/lobbies/${encodeURIComponent(code)}/rematch?playerId=${encodeURIComponent(playerId)}`, {
+    method: 'POST',
+  })
+}

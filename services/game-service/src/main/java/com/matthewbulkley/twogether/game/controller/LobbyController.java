@@ -67,6 +67,17 @@ public class LobbyController {
         return lobby;
     }
 
+    @PostMapping("/lobbies/{code}/rematch")
+    public Lobby rematch(
+            @PathVariable String code,
+            @RequestParam UUID playerId) {
+        lobbyService.validateReadyForRematch(code, playerId);
+        GameSession session = gameSessionService.createSession(lobbyService.get(code), DEFAULT_LEVEL);
+        Lobby lobby = lobbyService.markRematch(code, session.getId());
+        lobbyWebSocketHandler.broadcast(code);
+        return lobby;
+    }
+
     @PostMapping("/lobbies/{code}/leave")
     public ResponseEntity<Lobby> leaveLobby(
             @PathVariable String code,

@@ -136,6 +136,35 @@ public class LobbyService {
         }
     }
 
+    /** Same host-only/both-seats-filled gate as validateReadyToStart, but for a lobby that has
+     *  already played a round instead of one that hasn't started yet. */
+    public void validateReadyForRematch(String code, UUID requestingPlayerId) {
+        Lobby lobby = require(code);
+        synchronized (lobby) {
+            LobbyMember requester = requireMember(lobby, requestingPlayerId);
+            if (!requester.isHost()) {
+                throw new IllegalArgumentException("Only the host can start a new game");
+            }
+            if (!lobby.isStarted()) {
+                throw new IllegalArgumentException("This lobby hasn't played a game yet");
+            }
+            if (lobby.getMembers().size() < Lobby.MAX_MEMBERS) {
+                throw new IllegalArgumentException("Waiting for a second player to join");
+            }
+        }
+    }
+
+    /** Points the same lobby/room at a freshly-created game session, so both players return to
+     *  'playing' together without leaving the room or getting a new join code. */
+    public Lobby markRematch(String code, UUID gameId) {
+        Lobby lobby = require(code);
+        touch(code);
+        synchronized (lobby) {
+            lobby.setGameId(gameId);
+            return lobby;
+        }
+    }
+
     public Lobby markConnected(String code, UUID playerId) {
         Lobby lobby = require(code);
         touch(code);

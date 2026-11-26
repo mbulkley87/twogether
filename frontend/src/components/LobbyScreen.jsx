@@ -61,8 +61,8 @@ function LobbyScreen({ playerName, onBack, onGameStart }) {
     socketRef.current = null
     writeSession(null)
     const hostMember = lobby.members.find((member) => member.playerId === playerId)
-    onGameStart(lobby.gameId, playerId, Boolean(hostMember?.host))
-  }, [lobby?.gameId, playerId, onGameStart, lobby?.members])
+    onGameStart(lobby.code, lobby.gameId, playerId, Boolean(hostMember?.host))
+  }, [lobby?.gameId, playerId, onGameStart, lobby?.members, lobby?.code])
 
   useEffect(() => {
     const saved = readSession()
